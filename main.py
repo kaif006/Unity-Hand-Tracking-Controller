@@ -9,10 +9,16 @@ success, img = cap.read()
 h, w, _ = img.shape
 detector = HandDetector(detectionCon=0.8, maxHands=2)
 
+# Fps capping
+fps = 30
+delay = int (1000 / fps)
+
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 serverAddressPort = ("127.0.0.1", 5052)
 
 while True:
+    # cap fps
+    start = cv2.getTickCount()
     # Get image frame
     success, img = cap.read()
     # Find the hand and its landmarks
@@ -28,7 +34,11 @@ while True:
             data.extend([lm[0], h - lm[1], lm[2]])
 
         sock.sendto(str.encode(str(data)), serverAddressPort)
-
+    
     # Display
     cv2.imshow("Image", img)
-    cv2.waitKey(1)
+
+    elapsed = (cv2.getTickCount() - start / cv2.getTickFrequency())
+    wait = max(1, int((1 / fps - elapsed) * 1000))
+
+    cv2.waitKey(wait)
